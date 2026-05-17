@@ -6,13 +6,13 @@ from datetime import datetime
 
 from loguru import logger
 
-from .alert import EmailAlerter
-from .config import Config, load_config, load_smtp_settings
-from .scraper import make_scraper
-from .scraper.base import Scraper
-from .storage import Storage
-from .strategies import StrategyContext, get_strategy
-from .strategies.base import Strategy
+from ..alert import EmailAlerter
+from ..config import Config, load_config, load_smtp_settings
+from ..scraper import make_scraper
+from ..scraper.base import Scraper
+from ..storage import Storage
+from ..strategies import StrategyContext, get_strategy
+from ..strategies.base import Strategy
 
 
 def _build_strategies(cfg: Config) -> list[Strategy]:

@@ -8,7 +8,7 @@ import yaml
 from dotenv import load_dotenv
 from pydantic import BaseModel, Field
 
-from .alert.email import SmtpSettings
+from ..alert.email import SmtpSettings
 
 
 class ScraperCfg(BaseModel):

@@ -6,7 +6,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Optional
 
-from .models import OrderBookLevel, Signal, Snapshot
+from ..models import OrderBookLevel, Signal, Snapshot
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS snapshots (

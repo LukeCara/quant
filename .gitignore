@@ -14,3 +14,7 @@ wheels/
 data/*.db
 data/*.db-journal
 
+
+
+.claude/
+
