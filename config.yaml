@@ -1,0 +1,29 @@
+scraper:
+  mode: http              # http | browser
+  interval_sec: 30        # 轮询间隔
+  jitter_sec: 5           # 随机抖动，避免规律请求
+  request_timeout_sec: 10
+  user_agents:
+    - "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+    - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/123.0.0.0 Safari/537.36"
+
+stocks:
+  - code: "600519"        # 贵州茅台
+    market: SH
+  - code: "000001"        # 平安银行
+    market: SZ
+
+strategies:
+  - name: order_book_imbalance
+    params:
+      buy_threshold: 0.65   # 买盘量占比上阈值
+      sell_threshold: 0.35  # 买盘量占比下阈值
+      window: 3             # 连续 N 次满足才触发
+
+alert:
+  cooldown_min: 30
+  to: "shandadashun@gmail.com"
+  subject_prefix: "[Quant]"
+
+storage:
+  db_path: "data/quant.db"
