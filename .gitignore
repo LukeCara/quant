@@ -17,4 +17,5 @@ data/*.db-journal
 
 
 .claude/
+.codex/
 
