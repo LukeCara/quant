@@ -2,18 +2,14 @@
 name = "quant"
 version = "0.1.0"
 description = "A股量化交易信号提示系统：东方财富数据采集 + 策略评估 + 邮件提醒"
-readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
-    "httpx>=0.27",
+    "playwright>=1.45",
     "pydantic>=2.7",
     "pyyaml>=6.0",
     "python-dotenv>=1.0",
     "loguru>=0.7",
 ]
-
-[project.optional-dependencies]
-browser = ["playwright>=1.45"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["quant"]

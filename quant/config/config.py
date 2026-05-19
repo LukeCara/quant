@@ -12,12 +12,11 @@ from ..alert.email import SmtpSettings
 
 
 class ScraperCfg(BaseModel):
-    mode: Literal["http", "browser"] = "http"
     interval_sec: float = 30
     jitter_sec: float = 5
     request_timeout_sec: float = 10
     user_agents: list[str] = Field(default_factory=list)
-    use_system_proxy: bool = False
+    headless: bool = True
 
 
 class StockCfg(BaseModel):
