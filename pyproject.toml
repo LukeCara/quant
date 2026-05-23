@@ -9,6 +9,7 @@ dependencies = [
     "pyyaml>=6.0",
     "python-dotenv>=1.0",
     "loguru>=0.7",
+    "chinese-calendar>=1.10",
 ]
 
 [tool.hatch.build.targets.wheel]

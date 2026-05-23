@@ -2,7 +2,7 @@ scraper:
   interval_sec: 30        # 轮询间隔
   jitter_sec: 5           # 随机抖动，避免规律请求
   request_timeout_sec: 20 # 真实页面渲染需要时间
-  headless: true          # 调试时改 false 可看真实窗口
+  headless: false         # 调试时改 false 可看真实窗口
   user_agents:
     - "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
     - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/123.0.0.0 Safari/537.36"

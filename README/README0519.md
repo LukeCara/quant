@@ -2,6 +2,7 @@
 
 ## Changelog
 
+- **2026-05-19** runner 主循环加入 A 股交易时段 gating：`_is_a_share_trading_now()` 工作日 09:30–11:30 / 13:00–15:00 之外直接跳过 `_scan_once`；通过 `chinese_calendar.is_workday()` 识别法定节假日 + 调休，未覆盖年份（≥2027）回退到仅周末判断并打一次性 WARNING。`pyproject.toml` 新增 `chinese-calendar>=1.10` 依赖；同时移除指向不存在文件的 `readme = "README.md"` 字段。
 - **2026-05-19** 移除 HTTP 采集路径（`HttpScraper`、`scraper/http.py`、`ScraperCfg.mode`、`ScraperCfg.use_system_proxy`），`make_scraper()` 单路径返回 `BrowserScraper`；删除 `scripts/diag_*.py` 三个临时诊断脚本及空目录；`pyproject.toml` 移除 `httpx>=0.27`，`playwright>=1.45` 由 optional 升级为必装依赖；`config.yaml` 删去 `mode` 字段。
 - **2026-05-18** 新增根目录 `run.sh` 启动脚本（包装 `uv run python -c "asyncio.run(main('config.yaml'))"`），同步更新「目录结构」与「运行方式」章节。
 - **2026-05-17** 初始化框架文档，覆盖 config / models / scraper / strategies / storage / alert / runner 七大模块。
@@ -116,9 +117,11 @@ quant/
 - `EmailAlerter.send_if_not_cooling(signal_id, sig)` — 冷却内跳过；否则发邮件并标记
 
 ### `quant/runner/runner.py`
+- `_is_a_share_trading_now(now)` — 是否处于 A 股连续竞价时段（含调休、节假日）
+- `_is_workday(date)` — 基于 `chinese_calendar.is_workday`，未覆盖年份回退到 `weekday() < 5` 并打一次性 WARNING
 - `_build_strategies(cfg)` — 按配置实例化策略列表
 - `_scan_once(cfg, scraper, storage, strategies, alerter)` — 单轮：抓→存→评估→告警，异常按股票隔离
-- `main(config_path="config.yaml")` — 异步入口；SMTP 缺失则降级为仅日志
+- `main(config_path="config.yaml")` — 异步入口；主循环 30s±5s tick，每轮先判 `_is_a_share_trading_now`，闭市/节假日跳过 `_scan_once`；状态翻转时打一条 INFO 日志（`market open, scanning` / `market closed, idle`）；SMTP 缺失则降级为仅日志
 
 ---
 
@@ -192,9 +195,11 @@ SMTP 凭证缺失时，`runner` 仍可正常抓取/入库/评估，仅跳过邮�
                                                        Signal(BUY/SELL) or None
 ```
 
-关键节奏：`while True` → `_scan_once` → `await asyncio.sleep(interval_sec + jitter)`。
+关键节奏：`while True` → 判 `_is_a_share_trading_now` → 交易中则 `_scan_once` → `await asyncio.sleep(interval_sec + jitter)`。
 
-非交易时段或停牌：DOM 中所有买卖盘 cell 显示 `-`，`BrowserScraper` 约定返回 0 值而非抛错，策略层按"空盘"处理。
+交易时段判断：工作日 09:30–11:30 / 13:00–15:00，通过 `chinese_calendar.is_workday()` 排除法定节假日 + 处理调休（如某个周六实际是工作日、某个周一是调休假日）。闭市时段主循环仍按 30s tick 醒来，但 **不调用 scraper / storage / strategy / alerter**，节省 Playwright 启动成本与无意义的 0 值入库。
+
+非交易时段如果强行跑（手动绕过 gating）：DOM 中所有买卖盘 cell 显示 `-`，`BrowserScraper` 约定返回 0 值而非抛错，策略层按"空盘"处理。
 
 ---
 
@@ -206,10 +211,12 @@ SMTP 凭证缺失时，`runner` 仍可正常抓取/入库/评估，仅跳过邮�
 - `pyyaml>=6.0` — YAML 解析
 - `python-dotenv>=1.0` — `.env` 加载
 - `loguru>=0.7` — 结构化日志
+- `chinese-calendar>=1.10` — A 股交易日识别（法定节假日 + 调休）
 
 Python: `>=3.12`；构建：`hatchling`。
 
 > 不再有 optional dependencies。`httpx` 在 2026-05-19 移除。
+> `chinese-calendar` 按年发版，当前装的 `1.11.0` 覆盖到 2026 年底；2027 年到来前执行 `uv lock --upgrade-package chinese-calendar` 拉新版即可，runner 已对未覆盖年份做了"回退周末判断 + WARNING"兜底，不会崩。
 
 ---
 
