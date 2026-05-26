@@ -15,6 +15,7 @@ class ScraperCfg(BaseModel):
     interval_sec: float = 30
     jitter_sec: float = 5
     request_timeout_sec: float = 10
+    max_concurrency: int = 2   # 同时抓取的股票数（并发标签页上限）
     user_agents: list[str] = Field(default_factory=list)
     headless: bool = True
 
@@ -22,6 +23,7 @@ class ScraperCfg(BaseModel):
 class StockCfg(BaseModel):
     code: str
     market: Literal["SH", "SZ"]
+    name: str = ""   # 股票名称，仅用于邮件提醒展示；缺省时邮件只显示代码
 
 
 class StrategyCfg(BaseModel):

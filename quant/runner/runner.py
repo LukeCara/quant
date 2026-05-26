@@ -62,9 +62,24 @@ async def _scan_once(
     strategies: list[Strategy],
     alerter: EmailAlerter | None,
 ) -> None:
-    for stock in cfg.stocks:
+    # 抓取阶段并发（同一浏览器多标签页），用信号量限制同时抓取数；
+    # 入库 + 策略评估阶段串行处理结果 —— Storage 是同步 sqlite，串行写避免并发写库。
+    sem = asyncio.Semaphore(cfg.scraper.max_concurrency)
+
+    async def _fetch(stock):
+        async with sem:
+            return await scraper.fetch(stock.code, stock.market)
+
+    results = await asyncio.gather(
+        *(_fetch(stock) for stock in cfg.stocks),
+        return_exceptions=True,
+    )
+
+    for stock, snap in zip(cfg.stocks, results):
+        if isinstance(snap, Exception):
+            logger.error(f"scan failed for {stock.market}{stock.code}: {snap!r}")
+            continue
         try:
-            snap = await scraper.fetch(stock.code, stock.market)
             storage.insert_snapshot(snap)
             logger.info(
                 f"{stock.market}{stock.code} @ {snap.last_price} "
@@ -80,9 +95,9 @@ async def _scan_once(
                 sid = storage.insert_signal(sig)
                 logger.info(f"signal: {sig.signal_type} {sig.stock_code} via {sig.strategy}")
                 if alerter is not None:
-                    alerter.send_if_not_cooling(sid, sig)
+                    alerter.send_if_not_cooling(sid, sig, stock.name)
         except Exception:
-            logger.exception(f"scan failed for {stock.market}{stock.code}")
+            logger.exception(f"process failed for {stock.market}{stock.code}")
 
 
 async def main(config_path: str = "config.yaml") -> None:

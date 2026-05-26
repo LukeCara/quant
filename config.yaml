@@ -2,6 +2,7 @@ scraper:
   interval_sec: 30        # 轮询间隔
   jitter_sec: 5           # 随机抖动，避免规律请求
   request_timeout_sec: 20 # 真实页面渲染需要时间
+  max_concurrency: 10      # 同时抓取的股票数；股票变多可调大（如 3-4）
   headless: false         # 调试时改 false 可看真实窗口
   user_agents:
     - "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
@@ -10,7 +11,10 @@ scraper:
 stocks:
   - code: "000885"        #
     market: SZ
-
+    name: ""              # 股票名称，用于邮件提醒展示；请填真实名称（缺省只显示代码）
+  - code: "000885"        #
+    market: SZ
+    name: ""              # 股票名称，用于邮件提醒展示；请填真实名称（缺省只显示代码）
 strategies:
   - name: order_book_imbalance
     params:

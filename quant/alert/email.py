@@ -37,7 +37,7 @@ class EmailAlerter:
         self.cooldown = timedelta(minutes=cooldown_min)
         self.subject_prefix = subject_prefix
 
-    def send_if_not_cooling(self, signal_id: int, sig: Signal) -> bool:
+    def send_if_not_cooling(self, signal_id: int, sig: Signal, stock_name: str = "") -> bool:
         """检查冷却，未冷却时发送邮件并标记 emailed。返回是否真发了。"""
         last = self.storage.last_emailed_at(sig.stock_code, sig.strategy, sig.signal_type)
         now = datetime.now()
@@ -48,7 +48,7 @@ class EmailAlerter:
             )
             return False
         try:
-            self._send(sig)
+            self._send(sig, stock_name)
         except Exception as e:
             logger.exception(f"email send failed: {e}")
             return False
@@ -56,21 +56,23 @@ class EmailAlerter:
         logger.info(f"sent email {sig.stock_code} {sig.signal_type}")
         return True
 
-    def _build_message(self, sig: Signal) -> EmailMessage:
+    def _build_message(self, sig: Signal, stock_name: str = "") -> EmailMessage:
         msg = EmailMessage()
         price_str = (
             f"@{sig.evidence.get('last_price'):.2f}"
             if isinstance(sig.evidence.get("last_price"), (int, float))
             else ""
         )
+        # 有名称时展示 "名称(代码)"，否则只展示代码
+        stock_label = f"{stock_name}({sig.stock_code})" if stock_name else sig.stock_code
         msg["Subject"] = (
-            f"{self.subject_prefix} [{sig.signal_type}] {sig.stock_code} "
+            f"{self.subject_prefix} [{sig.signal_type}] {stock_label} "
             f"{price_str} ({sig.strategy})"
         )
         msg["From"] = self.smtp.from_addr
         msg["To"] = self.to_addr
         body_lines = [
-            f"股票: {sig.stock_code}",
+            f"股票: {stock_label}",
             f"信号: {sig.signal_type}",
             f"策略: {sig.strategy}",
             f"时间: {sig.ts.isoformat()}",
@@ -83,8 +85,8 @@ class EmailAlerter:
         msg.set_content("\n".join(body_lines))
         return msg
 
-    def _send(self, sig: Signal) -> None:
-        msg = self._build_message(sig)
+    def _send(self, sig: Signal, stock_name: str = "") -> None:
+        msg = self._build_message(sig, stock_name)
         context = ssl.create_default_context()
         with smtplib.SMTP(self.smtp.host, self.smtp.port, timeout=15) as server:
             server.starttls(context=context)
